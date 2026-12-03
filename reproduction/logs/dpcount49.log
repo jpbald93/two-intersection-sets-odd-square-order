@@ -1,0 +1,6 @@
+independent conditions: 8 8
+x0 count: 3227750 107 s
+x1 count: 8011312 126 s
+matches linalg49 (3227750, 8011312): True
+WALL_SECONDS=234.27 MAXRSS_KB=2476400
+EXIT_STATUS=0

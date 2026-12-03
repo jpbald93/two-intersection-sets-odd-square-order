@@ -1,0 +1,6 @@
+Lemma 3.1 ok (rows = shifts of c, lines through 0 = parity classes)
+kernel: #1 = 41 (expected 41 )  #2 = 20 (expected 20 )  |c^| at 0, M/2: 81.0 1.0  others in [9.000000, 9.000000]
+GF(3)-rank r1 = 32 ; further mod-9 conditions r2 = 32 ; image of the system mod 9 has size 9^32 * 3^32
+log2 count = 151.5, log2 |image| = 152.2, N_heur = 52.7
+WALL_SECONDS=0.24 MAXRSS_KB=31268
+EXIT_STATUS=0

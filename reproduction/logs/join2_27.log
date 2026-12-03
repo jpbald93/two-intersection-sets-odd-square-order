@@ -1,0 +1,15 @@
+[0s] ranks V, W, (V W): 23 23 31
+[0s] conditions on x0 alone: 8  on x1 alone: 8
+[0s] dim(V cap W) = 15  key coordinates: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+[61s] x0 candidates: 4506363
+[158s] x1 candidates: 7746600
+[259s] full-vector hashes computed
+[266s] join2: compatible pairs: 216  exact solutions: 216
+Traceback (most recent call last):
+  File "/home/work/.genteam/agents/agent_r7dvtqfv8ctz/Papers/two_intersection/reproduction/support_run/affine/linalg49_join2.py", line 126, in <module>
+    assert pairs2 == 160 and len(sols2) == 160, (pairs2, len(sols2))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (216, 216)
+Command exited with non-zero status 1
+WALL_SECONDS=266.95 MAXRSS_KB=4913672
+EXIT_STATUS=1

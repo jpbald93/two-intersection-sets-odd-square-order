@@ -1,0 +1,8 @@
+orbit 1 |K| = 1176 |Stab in AGammaL(2,49)| = 25  full ellipses: 8  half-ellipses: 31  I = [0, 2, 4, 6, 7, 8, 10, 11, 13, 15, 16, 17, 20, 21, 23, 27, 29, 31, 33, 35, 36, 37, 38, 39, 43, 44, 51, 53, 55, 58, 59, 62, 64, 65, 66, 67, 70, 71, 72, 73, 76, 81, 90, 91, 93, 94, 95]
+orbit 2 |K| = 1176 |Stab in AGammaL(2,49)| = 25  full ellipses: 8  half-ellipses: 31  I = [0, 2, 3, 7, 8, 9, 10, 12, 14, 17, 18, 19, 22, 23, 25, 27, 28, 29, 32, 33, 35, 36, 37, 40, 43, 45, 49, 54, 55, 59, 63, 64, 67, 68, 70, 71, 74, 76, 77, 78, 79, 82, 83, 87, 89, 93, 95]
+the two representatives are AGammaL-equivalent: False
+normalised solutions per class: {0: 80, 1: 80}
+known AG2_49 example is in class [1]
+second CP-SAT example is in class [1]
+WALL_SECONDS=163.39 MAXRSS_KB=57224
+EXIT_STATUS=0

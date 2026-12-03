@@ -1,0 +1,1 @@
+rc=0 (exit 0), empty diagnostic log; `lake env lean scratch/BlindCompare.lean` in ~/twoint on jack, Lean 4.33.1 / Mathlib 0df444a360, 2026-12-03

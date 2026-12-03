@@ -1,0 +1,8 @@
+q=25: kernel has 13 ones, 6 twos; |c^(k)| = 25, 1, 5 (k=0, M/2, other)  OK
+q=49: kernel has 25 ones, 12 twos; |c^(k)| = 49, 1, 7 (k=0, M/2, other)  OK
+q=121: kernel has 61 ones, 30 twos; |c^(k)| = 121, 1, 11 (k=0, M/2, other)  OK
+q=169: kernel has 85 ones, 42 twos; |c^(k)| = 169, 1, 13 (k=0, M/2, other)  OK
+q=25: difference identity holds for all 672 solutions containing 0 (the other 672 are their complements)
+q=49: difference identity holds for both examples
+WALL_SECONDS=3.01 MAXRSS_KB=34064
+EXIT_STATUS=0

@@ -1,0 +1,11 @@
+solutions: 1344  classes under AGammaL(2,25): 8
+{'rep': 5, 'size': 300, 'count': 96, 'aut': 26.0, 'zero': True}
+{'rep': 0, 'size': 300, 'count': 192, 'aut': 13.0, 'zero': True}
+{'rep': 3, 'size': 300, 'count': 192, 'aut': 13.0, 'zero': True}
+{'rep': 6, 'size': 300, 'count': 192, 'aut': 13.0, 'zero': True}
+{'rep': 30, 'size': 325, 'count': 96, 'aut': 26.0, 'zero': False}
+{'rep': 4, 'size': 325, 'count': 192, 'aut': 13.0, 'zero': False}
+{'rep': 7, 'size': 325, 'count': 192, 'aut': 13.0, 'zero': False}
+{'rep': 34, 'size': 325, 'count': 192, 'aut': 13.0, 'zero': False}
+WALL_SECONDS=117.03 MAXRSS_KB=36964
+EXIT_STATUS=0

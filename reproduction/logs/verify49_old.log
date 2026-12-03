@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/work/.genteam/agents/agent_r7dvtqfv8ctz/Papers/two_intersection/reproduction/support_run/affine/verify_gen.py", line 6, in <module>
+    D = json.load(open(sys.argv[1])); p, e, f = D['p'], D['e'], D['f']; K = D['K']
+                                                ~^^^^^
+KeyError: 'p'
+Command exited with non-zero status 1
+WALL_SECONDS=0.15 MAXRSS_KB=31316
+EXIT_STATUS=1

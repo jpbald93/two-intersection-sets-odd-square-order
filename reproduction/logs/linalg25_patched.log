@@ -1,0 +1,8 @@
+distinct line rows (50, 49)
+rank over GF(5): 17  free variables: 32
+candidates after first 8 coordinates: 2816746 9.5 s
+0/1 points of the GF(5) solution space: 2114
+0/1 solutions with intersections {10,15}: 1344  time 11.1 s
+identical to the CP-SAT list: True
+WALL_SECONDS=11.65 MAXRSS_KB=1088812
+EXIT_STATUS=0

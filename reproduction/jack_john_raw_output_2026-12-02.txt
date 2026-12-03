@@ -1,0 +1,74 @@
+Raw output — jack and john, 2026-12-02 (companion to ADDENDUM_jack_john_2026-12-02.md)
+
+=== jack: nauty 2.8.9 (built from source), AMD Ryzen AI MAX+ 395, Linux 7.0.0 ===
+driver: caut.c (in repository), colouring given as initial partition, options.defaultptn = FALSE
+graphs: q81_committed (K = 3240 committed C41-invariant example),
+        q81_KS_C0uC1 (|K| = 3321), q81_KS_C1uC2 (|K| = 3240)
+
+graphs/q81_committed.graph n=13203 cells=3 edges=538002 order=82
+  wall 139.14 s, rss 23148 KB
+
+graphs/q81_KS_C0uC1.graph n=13203 cells=3 edges=538002 order=6
+  wall 84.69 s, rss 23404 KB
+
+graphs/q81_KS_C1uC2.graph n=13203 cells=3 edges=538002 order=6
+  wall 61.42 s, rss 23404 KB
+
+(Repeat run of the three in parallel with two other jobs on the machine: 262.88 s / 210.25 s /
+158.23 s, same three orders. The times above are the uncontended measurement.)
+
+=== john: Python 3.12.15, numpy 2.5.5, Apple M5 Pro, macOS 27.0 ===
+
+$ python3 john_jobs.py
+order-41 multiplier m = 2391 verified (m acts on all 6561 points)
+AG2_81_rep01.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep02.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep03.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep04.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep05.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep06.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep07.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep08.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep09.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep10.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep11.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep12.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep13.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep14.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep15.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep16.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep17.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep18.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep19.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep20.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep21.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep22.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep23.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep24.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+AG2_81_rep25.json |K| = 3240  m41-invariant = True  intersections = [36, 45]  OK
+K_S C0uC1 |K| = 3321  intersections = [36, 45]  OK
+K_S C1uC2 |K| = 3240  intersections = [36, 45]  OK
+PASS
+real 33.05
+
+$ python3 linalg25.py
+distinct line rows (50, 49)
+rank over GF(5): 17  free variables: 32
+candidates after first 8 coordinates: 2816746 1.4 s
+0/1 points of the GF(5) solution space: 2114
+0/1 solutions with intersections {10,15}: 1344  time 1.6 s
+identical to the CP-SAT list: True
+real 2.06 s
+
+$ python3 linalg49.py 20
+[35s] mod-7 compatible pairs: 160  exact solutions: 160
+[35s] normaliser orbits: 2 [(384, 80), (384, 80)]
+real 35.75 s
+
+$ python3 linalg49.py 27
+[37s] mod-7 compatible pairs: 216  exact solutions: 216
+[37s] normaliser orbits: 2 [(384, 108), (384, 108)]
+real 37.00 s
+
+(patched-once linalg25.py: G = {'__file__': 'probe_cpsat.py'}; the deposited file fails on a
+clean machine with NameError: name '__file__' is not defined)

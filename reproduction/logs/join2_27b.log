@@ -1,0 +1,11 @@
+[0s] ranks V, W, (V W): 23 23 31
+[0s] conditions on x0 alone: 8  on x1 alone: 8
+[0s] dim(V cap W) = 15  key coordinates: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+[62s] x0 candidates: 4506363
+[159s] x1 candidates: 7746600
+[258s] full-vector hashes computed
+[267s] join2: compatible pairs: 216  exact solutions: 216
+join2 identical solution set to linalg49_result_even27.json: True
+[267s] join2 normaliser orbits: 2 [(384, 108), (384, 108)]
+WALL_SECONDS=268.00 MAXRSS_KB=4913544
+EXIT_STATUS=0

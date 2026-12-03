@@ -1,0 +1,715 @@
+You are the comparator for a blind re-formalisation audit of a mathematics paper's Lean development.
+
+SETTING. A model that wrote neither the paper nor the Lean development (Claude Fable 5.2) was shown only the paper's prose, with every trace of the Lean code removed, and asked to write one Lean statement per numbered result. Its file is BLIND below; it type-checks with 9 `sorry` warnings and nothing else. The real Lean development is REAL below: three modules, package `TwoInt`, 20 declarations. It was written from the paper's own text by the paper's author.
+
+YOUR JOB. For every blind statement, decide whether the real development states the same thing, and record the verdict. Work in Lean where the relation is genuine; record a DIFFERENCE where it is not.
+
+RULES (strict).
+1. The deliverable is ONE Lean file. It starts with `import TwoInt` (the real development) plus the blind file's definitions copied in, inside `namespace PaperABlind`.
+2. Restate each blind theorem as `def blindK_stmt : Prop := <the theorem's type with its binders as ∀>` -- no `sorry` anywhere in the file.
+3. The blind file's own definitions must be copied verbatim (they type-check as they are).
+4. For each row that has a real counterpart, restate the real statement(s) as `def realK_stmt : Prop := ...` and then try to prove, as Lean theorems:
+     `blindK_BR : blindK_stmt -> realK_stmt`   and   `realK_BR : realK_stmt -> blindK_stmt`
+   using ONLY: the premise, unfolding definitions, repackaging (constructor/rcases/cases, splitting a conjunction, binding variables), specialisation, and general Mathlib lemmas. 
+5. DO NOT use any theorem of the real development inside a proof body. You may state one as a goal via `type_of%`; a real declaration may appear only as the premise of an implication. If closing an implication would need a real lemma, a counting argument, a character-sum argument or any other genuine mathematics, STOP that implication and record a DIFFERENCE.
+6. A DIFFERENCE comment must say: which direction fails, which side is stronger, and whether it is REAL (a mathematical/statement difference) or AMBIGUITY-ARTEFACT (traces to an `AMBIGUOUS` comment in the blind file or to a redaction).
+7. Rows with no real counterpart: say so in a comment (`-- NO REAL COUNTERPART: ...`) and do not invent one.
+8. Statement-level, not truth-level. Both sides are true; a "proof" that goes through truth rather than through the statements is worthless.
+9. The file must elaborate: `lake env lean scratch/BlindCompare.lean` must exit 0, and `grep -E 'sorry|admit|native_decide|axiom'` must find nothing.
+10. Also compare the DEFINITIONS where you can: the real `TwoInt.IsOfType`/`meetCount`/`lineCard` against the blind `BlindIsOfType`/line-count definitions. If you can prove they agree (a transport between the Finset/line-type encoding and the Set-of-points encoding) do it; if not, say exactly what blocks it. This is the most valuable part of the comparison: do not skip it.
+
+PAIRING (built by the audit controller from the paper's numbered results; do not re-pair).
+row 1  Theorem 1.1(a)-(d)  ->  blind_1  | real: `q25_size`, `q25_line_counts` (only the arithmetic of (a)); nothing for (b), (c), (d)
+row 2  Lemma 2.4(a),(b)     ->  blind_2  | real: `corr_count`, `corr_count_kernel`, `fibre_eq`, `image_inter_perm`
+row 3  Lemma 2.5(a),(b)     ->  blind_3  | real: none
+row 4  Proposition 2.6      ->  blind_4  | real: `card_B`, `delta_identity`
+row 5  Proposition 2.7      ->  blind_5  | real: none
+row 6  Theorem 3.1          ->  blind_6  | real: `q25_line_counts`, `q25_size`, `isOfType_compl`
+row 7  Lemma 3.3            ->  blind_7  | real: none
+row 8  Proposition 3.4      ->  blind_8  | real: none
+row 9  Theorem 3.5          ->  blind_9  | real: none
+
+OUTPUT. Reply with the complete Lean file in one ```lean fenced block, nothing else. Keep the file under 700 lines: prefer a correct `def` plus a precise comment over a failed attempt.
+
+===== BLIND (Fable 5.2; type-checks with 9 sorry warnings) =====
+/-
+  Blind formalisation of:
+  "Two-intersection sets of odd square order: affine constructions,
+   classifications, and a cyclic reformulation".
+
+  I read ONLY the text of the paper supplied with the task; no other source,
+  repository, memory or earlier work was consulted.
+
+  The file has not been compiled; it was written without access to a Lean toolchain.
+
+  MODELLING (explanatory).
+  * AG(2,q) is modelled, as in §2.2 of the paper, by a field `E` (playing GF(q^2))
+    that is an algebra over a field `F` (playing GF(q)).  The concrete finite fields
+    are replaced by abstract fields carrying exactly the properties used:
+    `Nat.card F = q`, `Nat.card E = q^2`, and (where the paper fixes a generator)
+    an element `g` that is a root of the stated polynomial and is primitive.
+  * Lines are the sets `a + F d`, `d ≠ 0`.
+  * AΓL(2,q) is modelled as the set of permutations `z ↦ A z + b` of `E` with
+    `A` an additive bijection that is semilinear over `F` w.r.t. a field
+    automorphism of `F`.
+  * The subgroup `C` of order `r` of `E^*` is `{c | c^r = 1}`; `D_i = g^i C`.
+  * Index sets `I ⊆ Z_M` are `Set (ZMod M)`; `g^i` for `i : ZMod M` uses `ZMod.val i`.
+-/
+import Mathlib
+
+set_option linter.unusedVariables false
+
+noncomputable section
+
+section Plane
+
+/-- The line `a + F d` of the plane `E` over `F`. -/
+def BlindLine (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E] (a d : E) : Set E :=
+  {z | ∃ t : F, z = a + t • d}
+
+/-- `L` is a line of AG(2,q) (modelled on `E` over `F`). -/
+def BlindIsLine (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E] (L : Set E) : Prop :=
+  ∃ a d : E, d ≠ 0 ∧ L = BlindLine F a d
+
+/-- `K` is a set of type `(m, n)`: every line meets `K` in `m` or `n` points,
+`m < n`, and both values occur. -/
+def BlindIsOfType (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (K : Set E) (m n : ℕ) : Prop :=
+  m < n ∧
+  (∀ L : Set E, BlindIsLine F L → (L ∩ K).ncard = m ∨ (L ∩ K).ncard = n) ∧
+  (∃ L : Set E, BlindIsLine F L ∧ (L ∩ K).ncard = m) ∧
+  (∃ L : Set E, BlindIsLine F L ∧ (L ∩ K).ncard = n)
+
+/-- Membership in AΓL(2,q): `f z = A z + b` with `A` an `F`-semilinear additive bijection. -/
+def BlindIsAGammaL (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (f : Equiv.Perm E) : Prop :=
+  ∃ (τ : F ≃+* F) (A : E ≃+ E) (b : E),
+    (∀ (t : F) (z : E), A (t • z) = τ t • A z) ∧ ∀ z : E, f z = A z + b
+
+/-- The stabiliser of `K` in AΓL(2,q), as a set of permutations. -/
+def BlindStab (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (K : Set E) : Set (Equiv.Perm E) :=
+  {f | BlindIsAGammaL F f ∧ Set.image (fun z => f z) K = K}
+
+/-- Equivalence of point sets under AΓL(2,q). -/
+def BlindEquiv (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (K K' : Set E) : Prop :=
+  ∃ f : Equiv.Perm E, BlindIsAGammaL F f ∧ Set.image (fun z => f z) K = K'
+
+/-- `K` admits a collineation (element of AΓL stabilising `K`) of order `r`. -/
+def BlindAdmitsOrder (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (K : Set E) (r : ℕ) : Prop :=
+  ∃ f : Equiv.Perm E, f ∈ BlindStab F K ∧ orderOf f = r
+
+/-- `reps` is a complete irredundant list of representatives, up to AΓL(2,q),
+of the sets satisfying `P`. -/
+def BlindIsClassification (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (P : Set E → Prop) (reps : List (Set E)) : Prop :=
+  (∀ R ∈ reps, P R) ∧
+  reps.Pairwise (fun A B => ¬ BlindEquiv F A B) ∧
+  ∀ K : Set E, P K → ∃ R ∈ reps, BlindEquiv F K R
+
+end Plane
+
+section Cosets
+
+/-- The coset `D_i = g^i C`, where `C = {c | c^r = 1}`. -/
+def BlindD {E : Type*} [Field E] (g : E) (r i : ℕ) : Set E :=
+  {z | ∃ c : E, c ^ r = 1 ∧ z = g ^ i * c}
+
+/-- `K = {0} ∪ ⋃_{i ∈ I} D_i`. -/
+def BlindK {E : Type*} [Field E] (g : E) (r : ℕ) {M : ℕ} (I : Set (ZMod M)) : Set E :=
+  ({0} : Set E) ∪ ⋃ i ∈ I, BlindD g r (ZMod.val i)
+
+/-- `K` is invariant under multiplication by `C = {c | c^r = 1}` (a union of `C`-orbits). -/
+def BlindIsCInvariant {E : Type*} [Field E] (r : ℕ) (K : Set E) : Prop :=
+  ∀ c : E, c ^ r = 1 → Set.image (fun z => c * z) K = K
+
+/-- The group `C` acting by multiplication, as a set of permutations of `E`. -/
+def BlindMulC {E : Type*} [Field E] (r : ℕ) : Set (Equiv.Perm E) :=
+  {f | ∃ c : E, c ^ r = 1 ∧ ∀ z : E, f z = c * z}
+
+/-- The permutations of `E` equal to `z ↦ z^n` (at most one). -/
+def BlindFrob {E : Type*} [Field E] (n : ℕ) : Set (Equiv.Perm E) :=
+  {f | ∀ z : E, f z = z ^ n}
+
+/-- The family of `C`-invariant sets of type `(m,n)`. -/
+def BlindCFamily (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (r m n : ℕ) : Set (Set E) :=
+  {K | BlindIsOfType F K m n ∧ BlindIsCInvariant r K}
+
+/-- Elements of `I` of the parity of `e`. -/
+def BlindParityPart {M : ℕ} (I : Set (ZMod M)) (e : ℕ) : Set (ZMod M) :=
+  {i | i ∈ I ∧ ZMod.val i % 2 = e % 2}
+
+end Cosets
+
+section Cyclic
+
+/-- The kernel `c_j = |L_0 ∩ D_j|`, `L_0 = ι + GF(q)`. -/
+def BlindKernel (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (g ι : E) (r M : ℕ) (j : ZMod M) : ℕ :=
+  (BlindLine F ι (1 : E) ∩ BlindD g r (ZMod.val j)).ncard
+
+/-- `F(t) = ∑_{i ∈ I} c_{i-t}`. -/
+def BlindF (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (g ι : E) (r : ℕ) {M : ℕ} (I : Set (ZMod M)) (t : ZMod M) : ℕ :=
+  ∑ᶠ i ∈ I, BlindKernel F g ι r M (i - t)
+
+/-- `ζ^a` with `ζ = e^{2πi/M}`, for `a ∈ Z_M`. -/
+def BlindZeta (M : ℕ) (a : ZMod M) : ℂ :=
+  Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((ZMod.val a : ℕ) : ℂ) / (M : ℂ))
+
+/-- `ĉ(k) = ∑_j c_j ζ^{jk}`. -/
+def BlindKernelHat (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (g ι : E) (r M : ℕ) (k : ZMod M) : ℂ :=
+  ∑ᶠ j : ZMod M, ((BlindKernel F g ι r M j : ℕ) : ℂ) * BlindZeta M (j * k)
+
+/-- `X̂(k) = ∑_{x ∈ X} ζ^{kx}`. -/
+def BlindSetHat {M : ℕ} (X : Set (ZMod M)) (k : ZMod M) : ℂ :=
+  ∑ᶠ x ∈ X, BlindZeta M (k * x)
+
+/-- `Δ_X(u) = |X ∩ (X + u)|`. -/
+def BlindDelta {M : ℕ} (X : Set (ZMod M)) (u : ZMod M) : ℕ :=
+  (X ∩ {x | x - u ∈ X}).ncard
+
+/-- `B = {t : F(t) = n}`. -/
+def BlindB (F : Type*) {E : Type*} [Field F] [Field E] [Algebra F E]
+    (g ι : E) (r : ℕ) {M : ℕ} (I : Set (ZMod M)) (n : ℕ) : Set (ZMod M) :=
+  {t | BlindF F g ι r I t = n}
+
+end Cyclic
+
+section Tables
+
+/-- Table 4, index set of `K₁`. -/
+def BlindI1 : Set (ZMod 48) :=
+  {0, 5, 7, 8, 10, 11, 13, 14, 15, 19, 21, 24, 29, 30, 31, 32, 34, 35, 37, 39, 43, 45, 46}
+
+/-- Table 4, index set of `K₂`. -/
+def BlindI2 : Set (ZMod 48) :=
+  {0, 5, 6, 8, 11, 13, 14, 16, 20, 22, 23, 24, 26, 27, 28, 29, 36, 37, 42, 43, 44, 46, 47}
+
+/-- Table 4, index set of `K₃`. -/
+def BlindI3 : Set (ZMod 48) :=
+  {4, 5, 9, 10, 11, 13, 14, 15, 17, 19, 20, 21, 23, 26, 27, 28, 31, 35, 37, 38, 39, 42, 44}
+
+/-- Table 4, index set of `K₄`. -/
+def BlindI4 : Set (ZMod 48) :=
+  {0, 7, 8, 9, 10, 11, 13, 14, 15, 19, 24, 25, 29, 30, 31, 32, 34, 35, 39, 41, 43, 45, 46}
+
+/-- Table 5, index set of `K′₁`. -/
+def BlindJ1 : Set (ZMod 96) :=
+  {0, 2, 4, 6, 7, 8, 10, 11, 13, 15, 16, 17, 20, 21, 23, 27, 29, 31, 33, 35, 36, 37, 38, 39,
+   43, 44, 51, 53, 55, 58, 59, 62, 64, 65, 66, 67, 70, 71, 72, 73, 76, 81, 90, 91, 93, 94, 95}
+
+/-- Table 5, index set of `K′₂`. -/
+def BlindJ2 : Set (ZMod 96) :=
+  {0, 2, 3, 7, 8, 9, 10, 12, 14, 17, 18, 19, 22, 23, 25, 27, 28, 29, 32, 33, 35, 36, 37, 40,
+   43, 45, 49, 54, 55, 59, 63, 64, 67, 68, 70, 71, 74, 76, 77, 78, 79, 82, 83, 87, 89, 93, 95}
+
+end Tables
+
+section Published81
+
+/-- `S` is a union of two adjacent quartic classes of `F^*`: `h^i (F^*)^4 ∪ h^{i+1} (F^*)^4`
+for a primitive element `h`. -/
+def BlindIsAdjacentQuarticUnion {F : Type*} [Field F] (S : Set F) : Prop :=
+  ∃ (h : F) (i : ℕ), orderOf h = Nat.card F - 1 ∧
+    S = {x | ∃ y : F, y ≠ 0 ∧ (x = h ^ i * y ^ 4 ∨ x = h ^ (i + 1) * y ^ 4)}
+
+/-- The plane section `{v ∈ L : Tr(v) = 1, N(v) ∈ S}` pulled back to `E` along the
+affine coordinatisation `z ↦ v₀ + ψ z` of the plane `Tr = 1`. -/
+def BlindPlaneSection (F : Type*) {E L : Type*} [Field F] [Field E] [Field L]
+    [Algebra F E] [Algebra F L] (ψ : E →ₗ[F] L) (v₀ : L) (S : Set F) : Set E :=
+  {z | Algebra.norm F (v₀ + ψ z) ∈ S}
+
+end Published81
+
+section Results
+
+-- Theorem 1.1. (a) AG(2, 25) contains sets of type (10, 15) of both admissible sizes, 300 and 325.
+-- Modelling: each part quantifies over abstract fields `F`, `E` (in `Type`) with the stated
+-- cardinalities.  In (b) the sets K₁..K₄ of Table 4 are built from `g`, a primitive root of
+-- x^4+x^3+2x^2+2 as in §3.1.  "Dihedral of order 26" is stated as: the stabiliser is the carrier
+-- of a subgroup isomorphic to `DihedralGroup 13`.
+-- In (d) the published examples are the plane sections of §3.4, transported to `E` via an
+-- arbitrary affine coordinatisation of the plane `Tr = 1` in GF(81^3).
+-- AMBIGUOUS: "there are two choices of S" -- we state the claim for every union of two adjacent
+-- quartic classes (w.r.t. any primitive element), rather than for two specific choices.
+-- AMBIGUOUS: in (c) the two sets of size 1176 are stated existentially (alternative: the specific
+-- sets K′₁, K′₂ of Table 5, which is what Theorem 3.5 / blind_9 states).
+theorem blind_1 :
+    -- (a)
+    (∀ (F E : Type) [Field F] [Field E] [Algebra F E],
+      Nat.card F = 25 → Nat.card E = 625 →
+      (∃ K : Set E, BlindIsOfType F K 10 15 ∧ K.ncard = 300) ∧
+      (∃ K : Set E, BlindIsOfType F K 10 15 ∧ K.ncard = 325)) ∧
+    -- (b)
+    (∀ (F E : Type) [Field F] [Field E] [Algebra F E],
+      Nat.card F = 25 → Nat.card E = 625 →
+      ∀ g : E, g ^ 4 + g ^ 3 + 2 * g ^ 2 + 2 = 0 → orderOf g = 624 →
+      BlindIsClassification F
+        (fun K : Set E => BlindIsOfType F K 10 15 ∧ BlindAdmitsOrder F K 13)
+        [BlindK g 13 BlindI1, BlindK g 13 BlindI2, BlindK g 13 BlindI3, BlindK g 13 BlindI4,
+         (BlindK g 13 BlindI1)ᶜ, (BlindK g 13 BlindI2)ᶜ, (BlindK g 13 BlindI3)ᶜ,
+         (BlindK g 13 BlindI4)ᶜ] ∧
+      (∀ R ∈ ([BlindK g 13 BlindI1, BlindK g 13 BlindI2, BlindK g 13 BlindI3,
+          BlindK g 13 BlindI4] : List (Set E)), Set.ncard R = 300) ∧
+      (∃ H : Subgroup (Equiv.Perm E),
+          (H : Set (Equiv.Perm E)) = BlindStab F (BlindK g 13 BlindI1) ∧
+          Nonempty (↥H ≃* DihedralGroup 13)) ∧
+      Set.ncard (BlindStab F (BlindK g 13 BlindI2)) = 13 ∧
+      Set.ncard (BlindStab F (BlindK g 13 BlindI3)) = 13 ∧
+      Set.ncard (BlindStab F (BlindK g 13 BlindI4)) = 13) ∧
+    -- (c)
+    (∀ (F E : Type) [Field F] [Field E] [Algebra F E],
+      Nat.card F = 49 → Nat.card E = 2401 →
+      ∃ A B : Set E,
+        Set.ncard A = 1176 ∧ Set.ncard B = 1176 ∧
+        Set.ncard Aᶜ = 1225 ∧ Set.ncard Bᶜ = 1225 ∧
+        BlindIsClassification F
+          (fun K : Set E => BlindIsOfType F K 21 28 ∧ BlindAdmitsOrder F K 25)
+          [A, B, Aᶜ, Bᶜ] ∧
+        ∀ R ∈ ([A, B, Aᶜ, Bᶜ] : List (Set E)), Set.ncard (BlindStab F R) = 25) ∧
+    -- (d)
+    (∀ (F E : Type) [Field F] [Field E] [Algebra F E],
+      Nat.card F = 81 → Nat.card E = 6561 →
+      ∃ fam : Fin 25 → Set E,
+        (∀ i : Fin 25, BlindIsOfType F (fam i) 36 45 ∧ BlindAdmitsOrder F (fam i) 41) ∧
+        (∀ i j : Fin 25, i ≠ j → ¬ BlindEquiv F (fam i) (fam j)) ∧
+        ∀ (L : Type) [Field L] [Algebra F L], Nat.card L = 81 ^ 3 →
+          ∀ S : Set F, BlindIsAdjacentQuarticUnion S →
+          ∀ (v₀ : L) (ψ : E →ₗ[F] L), Algebra.trace F L v₀ = 1 → Function.Injective ψ →
+            LinearMap.range ψ = LinearMap.ker (Algebra.trace F L) →
+            Set.ncard (BlindStab F (BlindPlaneSection F ψ v₀ S)) = 6 ∧
+            ∀ i : Fin 25, ¬ BlindEquiv F (fam i) (BlindPlaneSection F ψ v₀ S)) := by sorry
+
+-- Lemma 2.4 (cyclic reformulation). (a) GF(q^2)^* acts regularly on the q^2-1 lines not through 0.
+-- Setting of §2.3: q = s^2 an odd square, M = 2(q-1), m = (q-s)/2, n = (q+s)/2, g primitive,
+-- ι^q = -ι ≠ 0, L_0 = ι + GF(q), K = {0} ∪ ⋃_{i∈I} D_i.
+-- AMBIGUOUS: "the C-orbits of these lines are represented by the lines g^t L_0" is read as:
+-- every line not through 0 lies in the C-orbit of g^t L_0 for exactly one t ∈ Z_M.
+theorem blind_2 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    (q s M : ℕ) (hq : q = s ^ 2) (hodd : Odd q) (hM : M = 2 * (q - 1))
+    (hF : Nat.card F = q) (hE : Nat.card E = q ^ 2)
+    (g : E) (hg : orderOf g = q ^ 2 - 1)
+    (ι : E) (hι : ι ^ q = -ι) (hι0 : ι ≠ 0)
+    (I : Set (ZMod M)) :
+    -- (a) regular action
+    (∀ L L' : Set E, BlindIsLine F L → BlindIsLine F L' → (0 : E) ∉ L → (0 : E) ∉ L' →
+        ∃! lam : E, lam ≠ 0 ∧ Set.image (fun z => lam * z) L = L') ∧
+    -- (a) orbit representatives
+    (∀ L : Set E, BlindIsLine F L → (0 : E) ∉ L →
+        ∃! t : ZMod M, ∃ c : E, c ^ ((q + 1) / 2) = 1 ∧
+          L = Set.image (fun z => g ^ ZMod.val t * c * z) (BlindLine F ι (1 : E))) ∧
+    -- (a) intersection formula
+    (∀ t : ZMod M,
+        (Set.image (fun z => g ^ ZMod.val t * z) (BlindLine F ι (1 : E)) ∩
+          BlindK g ((q + 1) / 2) I).ncard = BlindF F g ι ((q + 1) / 2) I t) ∧
+    -- (b)
+    (∀ (k : ℕ) (i : ZMod M),
+        (BlindLine F (0 : E) (g ^ k) ∩ BlindD g ((q + 1) / 2) (ZMod.val i)).ncard =
+          if ZMod.val i % 2 = k % 2 then 1 else 0) ∧
+    (∀ k : ℕ,
+        (BlindLine F (0 : E) (g ^ k) ∩ BlindK g ((q + 1) / 2) I).ncard =
+          1 + Set.ncard (BlindParityPart I k)) ∧
+    -- consequence
+    (BlindIsOfType F (BlindK g ((q + 1) / 2) I) ((q - s) / 2) ((q + s) / 2) ↔
+      ((Set.ncard (BlindParityPart I 0) + 1 = (q - s) / 2 ∨
+          Set.ncard (BlindParityPart I 0) + 1 = (q + s) / 2) ∧
+        (Set.ncard (BlindParityPart I 1) + 1 = (q - s) / 2 ∨
+          Set.ncard (BlindParityPart I 1) + 1 = (q + s) / 2) ∧
+        ∀ t : ZMod M, BlindF F g ι ((q + 1) / 2) I t = (q - s) / 2 ∨
+          BlindF F g ι ((q + 1) / 2) I t = (q + s) / 2)) := by sorry
+
+-- Lemma 2.5. (a) Every c_j lies in {0,1,2}.
+-- Setting of §2.3 as in Lemma 2.4; M/2 = q-1 as an element of Z_M.
+theorem blind_3 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    (q s M : ℕ) (hq : q = s ^ 2) (hodd : Odd q) (hM : M = 2 * (q - 1))
+    (hF : Nat.card F = q) (hE : Nat.card E = q ^ 2)
+    (g : E) (hg : orderOf g = q ^ 2 - 1)
+    (ι : E) (hι : ι ^ q = -ι) (hι0 : ι ≠ 0) :
+    -- (a)
+    (∀ j : ZMod M, BlindKernel F g ι ((q + 1) / 2) M j ≤ 2) ∧
+    Set.ncard {j : ZMod M | BlindKernel F g ι ((q + 1) / 2) M j = 1} = (q + 1) / 2 ∧
+    Set.ncard {j : ZMod M | BlindKernel F g ι ((q + 1) / 2) M j = 2} = (q - 1) / 4 ∧
+    -- (b)
+    BlindKernelHat F g ι ((q + 1) / 2) M 0 = (q : ℂ) ∧
+    ‖BlindKernelHat F g ι ((q + 1) / 2) M (((q - 1 : ℕ) : ZMod M))‖ = 1 ∧
+    (∀ k : ZMod M, k ≠ 0 → k ≠ (((q - 1 : ℕ) : ZMod M)) →
+      ‖BlindKernelHat F g ι ((q + 1) / 2) M k‖ = (s : ℝ)) := by sorry
+
+-- Proposition 2.6 (Fourier duality). Let K be of type (m,n) with 0 ∈ K, and let
+-- B = {t ∈ Z_M : F(t) = n} index the orbits of n-lines not through 0.
+-- Setting of §2.3: K = {0} ∪ ⋃_{i∈I} D_i, m = (q-s)/2, n = (q+s)/2.
+-- The "Equivalently, ..." clause is stated as a further conjunct.
+theorem blind_4 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    (q s M : ℕ) (hq : q = s ^ 2) (hodd : Odd q) (hM : M = 2 * (q - 1))
+    (hF : Nat.card F = q) (hE : Nat.card E = q ^ 2)
+    (g : E) (hg : orderOf g = q ^ 2 - 1)
+    (ι : E) (hι : ι ^ q = -ι) (hι0 : ι ≠ 0)
+    (I : Set (ZMod M))
+    (hK : BlindIsOfType F (BlindK g ((q + 1) / 2) I) ((q - s) / 2) ((q + s) / 2)) :
+    Set.ncard (BlindB F g ι ((q + 1) / 2) I ((q + s) / 2)) = q - s - 1 ∧
+    (∀ k : ZMod M, k ≠ 0 → k ≠ (((q - 1 : ℕ) : ZMod M)) →
+      ‖BlindSetHat I k‖ = ‖BlindSetHat (BlindB F g ι ((q + 1) / 2) I ((q + s) / 2)) k‖) ∧
+    (∀ u : ZMod M,
+      ((BlindDelta I u : ℕ) : ℤ) -
+          ((BlindDelta (BlindB F g ι ((q + 1) / 2) I ((q + s) / 2)) u : ℕ) : ℤ) =
+        if ZMod.val u % 2 = 0 then (s : ℤ) - 1 else (s : ℤ) - 2) := by sorry
+
+-- Proposition 2.7. Let q = p^2 and let K be a C-invariant set of type (m,n), with stabiliser S
+-- in ΓL(1, q²).
+-- ΓL(1,q²) is the group of maps z ↦ a·τ(z), a ≠ 0, τ a field automorphism of GF(q²).
+-- AMBIGUOUS: "(m,n)" is read as the proper type ((q-p)/2, (q+p)/2) of §2.3 (alternative: an
+-- arbitrary type (m,n)); p is read as an odd prime (alternative: q any odd square with s = p).
+-- "S ≠ C" is read as: some element z ↦ a·τ(z) of S is not multiplication by an element of C.
+theorem blind_5 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    (p q : ℕ) (hp : Nat.Prime p) (hpodd : Odd p) (hq : q = p ^ 2)
+    (hF : Nat.card F = q) (hE : Nat.card E = q ^ 2)
+    (K : Set E) (hC : BlindIsCInvariant ((q + 1) / 2) K)
+    (hK : BlindIsOfType F K ((q - p) / 2) ((q + p) / 2)) :
+    (∀ a : E, a ≠ 0 →
+      (Set.image (fun z => a * z) K = K ↔ a ^ ((q + 1) / 2) = 1)) ∧
+    ((∃ (a : E) (τ : E ≃+* E), a ≠ 0 ∧ Set.image (fun z => a * τ z) K = K ∧
+        ¬ (a ^ ((q + 1) / 2) = 1 ∧ ∀ z : E, τ z = z)) →
+      ∃ lam : E, lam ≠ 0 ∧
+        Set.image (fun z => z ^ q) (Set.image (fun z => lam * z) K) =
+          Set.image (fun z => lam * z) K) := by sorry
+
+-- Theorem 3.1. K_1 is a set of type (10,15) in AG(2,25): 390 lines meet it in 10 points and
+-- 260 lines in 15 points.
+-- g is a root of the primitive polynomial x^4+x^3+2x^2+2 over GF(5) (hence primitive).
+-- "Dihedral group of order 26 generated by C and z ↦ z^25": the stabiliser equals the subgroup
+-- of Sym(E) generated by these maps, and that subgroup is isomorphic to `DihedralGroup 13`.
+theorem blind_6 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    (hF : Nat.card F = 25) (hE : Nat.card E = 625)
+    (g : E) (hg : g ^ 4 + g ^ 3 + 2 * g ^ 2 + 2 = 0) (hg' : orderOf g = 624) :
+    BlindIsOfType F (BlindK g 13 BlindI1) 10 15 ∧
+    Set.ncard {L : Set E | BlindIsLine F L ∧ (L ∩ BlindK g 13 BlindI1).ncard = 10} = 390 ∧
+    Set.ncard {L : Set E | BlindIsLine F L ∧ (L ∩ BlindK g 13 BlindI1).ncard = 15} = 260 ∧
+    BlindIsOfType F (BlindK g 13 BlindI1)ᶜ 10 15 ∧
+    Set.ncard (BlindK g 13 BlindI1)ᶜ = 325 ∧
+    BlindStab F (BlindK g 13 BlindI1) =
+      ((Subgroup.closure ((BlindMulC 13 : Set (Equiv.Perm E)) ∪
+          (BlindFrob 25 : Set (Equiv.Perm E))) : Subgroup (Equiv.Perm E)) :
+        Set (Equiv.Perm E)) ∧
+    Nonempty (↥(Subgroup.closure ((BlindMulC 13 : Set (Equiv.Perm E)) ∪
+          (BlindFrob 25 : Set (Equiv.Perm E)))) ≃* DihedralGroup 13) := by sorry
+
+-- Lemma 3.3. Every subgroup of order 13 of AΓL(2,25) is conjugate to C.
+theorem blind_7 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    (hF : Nat.card F = 25) (hE : Nat.card E = 625)
+    (H : Subgroup (Equiv.Perm E)) (hH : ∀ f ∈ H, BlindIsAGammaL F f)
+    (hcard : Nat.card H = 13) :
+    ∃ φ : Equiv.Perm E, BlindIsAGammaL F φ ∧
+      ∀ f : Equiv.Perm E, f ∈ H ↔ φ⁻¹ * f * φ ∈ (BlindMulC 13 : Set (Equiv.Perm E)) := by sorry
+
+-- Proposition 3.4. There are exactly 1344 sets of type (10,15) in AG(2,25) that are unions of
+-- C-orbits: 672 of size 300, all containing 0, and their 672 complements.
+-- "Union of C-orbits" is stated as invariance under multiplication by C (order 13).
+theorem blind_8 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    (hF : Nat.card F = 25) (hE : Nat.card E = 625) :
+    Set.ncard (BlindCFamily F 13 10 15 : Set (Set E)) = 1344 ∧
+    Set.ncard {K : Set E | K ∈ (BlindCFamily F 13 10 15 : Set (Set E)) ∧ K.ncard = 300} = 672 ∧
+    (∀ K : Set E, K ∈ (BlindCFamily F 13 10 15 : Set (Set E)) → K.ncard = 300 → (0 : E) ∈ K) ∧
+    (∀ K : Set E, K ∈ (BlindCFamily F 13 10 15 : Set (Set E)) → K.ncard ≠ 300 →
+      Kᶜ ∈ (BlindCFamily F 13 10 15 : Set (Set E)) ∧ Set.ncard Kᶜ = 300) := by sorry
+
+-- Theorem 3.5. Up to AΓL(2,49) there are exactly four sets of type (21,28) in AG(2,49)
+-- admitting a collineation of order 25: the sets K'_1, K'_2 of Table 5, each of size 1176,
+-- and their complements.
+-- g is a root of the primitive polynomial x^4+x^3+x^2+3 over GF(7) (hence primitive).
+theorem blind_9 {F E : Type*} [Field F] [Field E] [Algebra F E]
+    (hF : Nat.card F = 49) (hE : Nat.card E = 2401)
+    (g : E) (hg : g ^ 4 + g ^ 3 + g ^ 2 + 3 = 0) (hg' : orderOf g = 2400) :
+    BlindIsClassification F
+      (fun K : Set E => BlindIsOfType F K 21 28 ∧ BlindAdmitsOrder F K 25)
+      [BlindK g 25 BlindJ1, BlindK g 25 BlindJ2,
+       (BlindK g 25 BlindJ1)ᶜ, (BlindK g 25 BlindJ2)ᶜ] ∧
+    Set.ncard (BlindK g 25 BlindJ1) = 1176 ∧
+    Set.ncard (BlindK g 25 BlindJ2) = 1176 ∧
+    (∀ R ∈ ([BlindK g 25 BlindJ1, BlindK g 25 BlindJ2,
+        (BlindK g 25 BlindJ1)ᶜ, (BlindK g 25 BlindJ2)ᶜ] : List (Set E)),
+      BlindStab F R = (BlindMulC 25 : Set (Equiv.Perm E))) ∧
+    Set.ncard (BlindCFamily F 25 21 28 : Set (Set E)) = 1536 ∧
+    Set.ncard {K : Set E | K ∈ (BlindCFamily F 25 21 28 : Set (Set E)) ∧ K.ncard = 1176} = 768 ∧
+    (∀ K : Set E, K ∈ (BlindCFamily F 25 21 28 : Set (Set E)) → K.ncard = 1176 → (0 : E) ∈ K) ∧
+    (∀ K : Set E, K ∈ (BlindCFamily F 25 21 28 : Set (Set E)) → K.ncard ≠ 1176 →
+      Kᶜ ∈ (BlindCFamily F 25 21 28 : Set (Set E)) ∧ Set.ncard Kᶜ = 1176) := by sorry
+
+end Results
+
+end
+
+===== REAL (package TwoInt, imports Mathlib) =====
+----- AFM/PaperA/lean/TwoInt/Defs.lean -----
+/-
+# Two-intersection sets in a point–line system
+
+Definitions and the elementary counting facts of Paper A, §2.  A *line system* is a
+type of points, a type of lines and an incidence relation; nothing else about the
+geometry is used in this module.  A set `K` of points is *of type (m, n)* when every
+line meets it in exactly `m` or exactly `n` points and both values occur.
+-/
+import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Image
+import Mathlib.Tactic
+
+namespace TwoInt
+
+open Finset
+
+variable {P L : Type*}
+
+/-- The number of points of `K` on the line `L`. -/
+def meetCount [Fintype P] [DecidableEq P] (mem : P → L → Prop) [DecidableRel mem]
+    (K : Finset P) (L : L) : ℕ :=
+  (univ.filter (fun p => mem p L ∧ p ∈ K)).card
+
+/-- The number of points on the line `L`. -/
+def lineCard [Fintype P] [DecidableEq P] (mem : P → L → Prop) [DecidableRel mem]
+    (L : L) : ℕ :=
+  (univ.filter (fun p => mem p L)).card
+
+/-- `K` is a set of type `(m, n)`: every line meets it in `m` or in `n` points, and both
+values occur.  The hypothesis `m < n` is carried so that the two values are the two
+*distinct* intersection numbers. -/
+def IsOfType [Fintype P] [DecidableEq P] (mem : P → L → Prop) [DecidableRel mem]
+    (K : Finset P) (m n : ℕ) : Prop :=
+  m < n ∧ (∀ L : L, meetCount mem K L = m ∨ meetCount mem K L = n) ∧
+    (∃ L : L, meetCount mem K L = m) ∧ (∃ L : L, meetCount mem K L = n)
+
+theorem filter_meetCount_eq_inter [Fintype P] [DecidableEq P] (mem : P → L → Prop)
+    [DecidableRel mem] (K : Finset P) (L : L) :
+    (univ.filter (fun p => mem p L ∧ p ∈ K)) = (univ.filter (fun p => mem p L)) ∩ K := by
+  ext p
+  simp only [mem_filter, mem_inter, mem_univ, true_and]
+
+theorem meetCount_le_lineCard [Fintype P] [DecidableEq P] (mem : P → L → Prop)
+    [DecidableRel mem] (K : Finset P) (L : L) :
+    meetCount mem K L ≤ lineCard mem L := by
+  unfold meetCount lineCard
+  apply card_le_card
+  intro p hp
+  simp only [mem_filter, mem_univ, true_and] at hp ⊢
+  exact hp.1
+
+/-- **Complement.**  If every line has `q` points, the complement of a set of type `(m, n)`
+is a set of type `(q − n, q − m)`.  This is the sentence of §2 that carries the two sizes
+`k` and `q² − k` of a solution. -/
+theorem isOfType_compl [Fintype P] [DecidableEq P] (mem : P → L → Prop) [DecidableRel mem]
+    {K : Finset P} {m n q : ℕ} (hline : ∀ L : L, lineCard mem L = q)
+    (h : IsOfType mem K m n) : IsOfType mem (univ \ K) (q - n) (q - m) := by
+  obtain ⟨hmn, hval, hm, hn⟩ := h
+  have hcount : ∀ L : L, meetCount mem (univ \ K) L = q - meetCount mem K L := by
+    intro L
+    have hsub : (univ.filter (fun p => mem p L ∧ p ∈ univ \ K))
+        = (univ.filter (fun p => mem p L)) \ K := by
+      ext p
+      simp only [mem_filter, mem_sdiff, mem_univ, true_and]
+    have hK : K ∩ (univ.filter (fun p => mem p L))
+        = univ.filter (fun p => mem p L ∧ p ∈ K) := by
+      rw [Finset.inter_comm, ← filter_meetCount_eq_inter mem K L]
+    unfold meetCount
+    rw [hsub, card_sdiff, hK]
+    have hl : (univ.filter (fun p => mem p L)).card = q := by
+      have h : lineCard mem L = q := hline L
+      exact h
+    rw [hl]
+  have hq : ∀ L : L, meetCount mem K L ≤ q := by
+    intro L
+    rw [← hline L]
+    exact meetCount_le_lineCard mem K L
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · obtain ⟨L, hL⟩ := hn
+    have hle : n ≤ q := by rw [← hL]; exact hq L
+    omega
+  · intro L
+    rcases hval L with h | h
+    · exact Or.inr (by rw [hcount L, h])
+    · exact Or.inl (by rw [hcount L, h])
+  · obtain ⟨L, hL⟩ := hn
+    exact ⟨L, by rw [hcount L, hL]⟩
+  · obtain ⟨L, hL⟩ := hm
+    exact ⟨L, by rw [hcount L, hL]⟩
+
+/-- The intersection number of a singleton: `1` on the lines through it, `0` elsewhere. -/
+theorem meetCount_singleton [Fintype P] [DecidableEq P] (mem : P → L → Prop)
+    [DecidableRel mem] (p : P) (L : L) :
+    meetCount mem ({p} : Finset P) L = if mem p L then 1 else 0 := by
+  unfold meetCount
+  by_cases hp : mem p L
+  · rw [if_pos hp]
+    have h : (univ.filter (fun x => mem x L ∧ x ∈ ({p} : Finset P))) = {p} := by
+      ext x
+      simp only [mem_filter, mem_univ, true_and, mem_singleton]
+      constructor
+      · exact fun h => h.2
+      · intro h
+        exact ⟨by rw [h]; exact hp, h⟩
+    rw [h, card_singleton]
+  · rw [if_neg hp]
+    have h : (univ.filter (fun x => mem x L ∧ x ∈ ({p} : Finset P))) = ∅ := by
+      rw [Finset.filter_eq_empty_iff]
+      intro x _ hx
+      simp only [mem_singleton] at hx
+      exact hp (hx.2 ▸ hx.1)
+    rw [h, card_empty]
+
+/-- A singleton has type `(0, 1)`; this is the paper's remark in §1 that the hypothesis
+that both intersection numbers be proper is essential. -/
+theorem singleton_zero_one [Fintype P] [DecidableEq P] (mem : P → L → Prop)
+    [DecidableRel mem] (p : P) (hon : ∃ L : L, mem p L) (hoff : ∃ L : L, ¬ mem p L) :
+    IsOfType mem ({p} : Finset P) 0 1 := by
+  have h1 : ∀ L : L, meetCount mem ({p} : Finset P) L = 0 ∨
+      meetCount mem ({p} : Finset P) L = 1 := by
+    intro L
+    rw [meetCount_singleton]
+    by_cases hp : mem p L
+    · exact Or.inr (by simp [hp])
+    · exact Or.inl (by simp [hp])
+  refine ⟨by norm_num, h1, ?_, ?_⟩
+  · obtain ⟨L, hL⟩ := hoff
+    exact ⟨L, by rw [meetCount_singleton]; simp [hL]⟩
+  · obtain ⟨L, hL⟩ := hon
+    exact ⟨L, by rw [meetCount_singleton]; simp [hL]⟩
+
+end TwoInt
+
+----- AFM/PaperA/lean/TwoInt/Cyclic.lean -----
+/-
+# The cyclic reformulation: the correlation count
+
+Paper A, Lemma 2.4(a) (`lem:cyclic`).  When a cyclic group of order `M` acts on the plane
+and the `M` cells `D i` are the translates of a single cell `D 0`, the number of points of
+a translate `ρ t · L` that lie in a union of cells is the correlation of the incidence
+sequence of `L` with the indicator of the chosen index set:
+
+  |ρ t · L ∩ ⋃_{i ∈ I} D i| = Σ_{i ∈ I} |L ∩ D (i − t)|.
+
+The paper applies this with `ρ` the action of `g` (of order `M = 2(q − 1)`), `D i` the
+half-ellipses `D i = g^i C`, and `L = L₀` a line not through the origin; `c j = |L₀ ∩ D j|`
+is the paper's kernel.  Nothing in the proof uses more than the cyclic action and the
+disjointness of the cells.
+-/
+import Mathlib
+
+set_option linter.unusedSectionVars false
+
+namespace TwoInt
+
+open Finset
+
+variable {M : ℕ} {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
+
+/-- The image of a finite set of points under the `t`-th power of the cyclic action. -/
+def shift (ρ : ZMod M → Equiv.Perm Ω) (t : ZMod M) (s : Finset Ω) : Finset Ω :=
+  s.image (ρ t)
+
+/-- The image of an intersection is the intersection of the images, for a bijection. -/
+theorem image_inter_perm (e : Equiv.Perm Ω) (s u : Finset Ω) :
+    s.image e ∩ u.image e = (s ∩ u).image e := by
+  rw [Finset.image_inter _ _ e.injective]
+
+/-- **Fibre identity.**  The points of `ρ t · L` in the cell `D i` are the points of `L` in
+the cell `D (i − t)`, transported by `ρ t`. -/
+theorem fibre_eq (ρ : ZMod M → Equiv.Perm Ω) (hρ : ∀ a b, ρ (a + b) = ρ a * ρ b)
+    (L : Finset Ω) (D : ZMod M → Finset Ω)
+    (hD : ∀ i, D i = (D 0).image (ρ i)) (t i : ZMod M) :
+    L.image (ρ t) ∩ D i = (L ∩ D (i - t)).image (ρ t) := by
+  have hadd : t + (i - t) = i := by ring
+  have hmul : ρ i = ρ t * ρ (i - t) := by
+    rw [← hρ t (i - t), hadd]
+  have himg : D i = (D (i - t)).image (ρ t) := by
+    rw [hD i, hD (i - t), hmul, Finset.image_image, Equiv.Perm.coe_mul]
+  rw [himg, image_inter_perm]
+
+/-- **The correlation count** (Lemma 2.4(a)).  For pairwise disjoint cells `D i` that are
+translates of `D 0`, the number of points of the translate `ρ t · L` lying in the union of
+the cells indexed by `I` is `Σ_{i ∈ I} |L ∩ D (i − t)|`. -/
+theorem corr_count (ρ : ZMod M → Equiv.Perm Ω) (hρ : ∀ a b, ρ (a + b) = ρ a * ρ b)
+    (L : Finset Ω) (D : ZMod M → Finset Ω)
+    (hD : ∀ i, D i = (D 0).image (ρ i))
+    (hdisj : ∀ i j : ZMod M, i ≠ j → Disjoint (D i) (D j))
+    (I : Finset (ZMod M)) (t : ZMod M) :
+    (L.image (ρ t) ∩ I.biUnion D).card = ∑ i ∈ I, (L ∩ D (i - t)).card := by
+  have hsplit : L.image (ρ t) ∩ I.biUnion D = I.biUnion (fun i => L.image (ρ t) ∩ D i) := by
+    ext x
+    simp only [mem_inter, mem_biUnion]
+    constructor
+    · rintro ⟨hx, i, hi, hxi⟩
+      exact ⟨i, hi, hx, hxi⟩
+    · rintro ⟨i, hi, hx, hxi⟩
+      exact ⟨hx, i, hi, hxi⟩
+  have hpd : (↑I : Set (ZMod M)).PairwiseDisjoint (fun i => L.image (ρ t) ∩ D i) := by
+    intro i _ j _ hne
+    exact (hdisj i j hne).mono inf_le_right inf_le_right
+  rw [hsplit, Finset.card_biUnion hpd]
+  refine Finset.sum_congr rfl ?_
+  intro i _
+  rw [fibre_eq ρ hρ L D hD t i, Finset.card_image_of_injective _ (ρ t).injective]
+
+/-- The same count in the paper's notation: with `c j = |L ∩ D j|` the number of points of
+`ρ t · L` in the union is `Σ_{i ∈ I} c (i − t)`. -/
+theorem corr_count_kernel (ρ : ZMod M → Equiv.Perm Ω)
+    (hρ : ∀ a b, ρ (a + b) = ρ a * ρ b) (L : Finset Ω)
+    (D : ZMod M → Finset Ω) (hD : ∀ i, D i = (D 0).image (ρ i))
+    (hdisj : ∀ i j : ZMod M, i ≠ j → Disjoint (D i) (D j))
+    (I : Finset (ZMod M)) (t : ZMod M) :
+    (L.image (ρ t) ∩ I.biUnion D).card = ∑ i ∈ I, (L ∩ D (0 - (t - i))).card := by
+  rw [corr_count ρ hρ L D hD hdisj I t]
+  refine Finset.sum_congr rfl ?_
+  intro i _
+  rw [show i - t = 0 - (t - i) by ring]
+
+end TwoInt
+
+----- AFM/PaperA/lean/TwoInt/Counts.lean -----
+/-
+# Arithmetic of the paper's counts
+
+The finite facts that Paper A states as numbers, checked as polynomial identities over `ℤ`
+and as closed arithmetic.  Nothing here is a geometric statement: the geometric inputs are
+the counts `29`, `19`, `13` and the sizes `26`, `13` of the cells, which are computed in the
+deposited programs.
+-/
+import Mathlib.Tactic
+
+namespace TwoInt
+
+/-- §2.6, first sentence of the proof of Proposition 2.6: from `|I| = q − 2` and
+`q|I| = M m + s|B|` with `M = 2(q − 1)` and `2m + s = q = s²`, the number of `n`-line
+orbits is `|B| = q − s − 1`. -/
+theorem card_B (q s m B I : ℤ) (hs : 1 ≤ s) (hq : q = s * s)
+    (hmn : 2 * m + s = q) (hI : I = q - 2)
+    (hsum : q * I = 2 * (q - 1) * m + s * B) : B = q - s - 1 := by
+  have key : s * B = s * (q - s - 1) := by nlinarith
+  have hs0 : s ≠ 0 := by linarith
+  exact mul_left_cancel₀ hs0 key
+
+/-- §2.6, the last display of the proof of Proposition 2.6: the difference of the two
+difference counts simplifies to `(s − 1)(s + 1)(2s − 3) = s² − 1`-weighted form. -/
+theorem delta_identity (s : ℤ) :
+    (s * s - 2) ^ 2 - (s * s - s - 1) ^ 2 = (s - 1) * (s + 1) * (2 * s - 3) := by
+  ring
+
+/-- Theorem 3.1 at `q = 25`: `29` line orbits with `F = 10` and `19` with `F = 15`, each of
+`13` lines, together with the `13 + 13` lines through the origin, give `390` and `260`
+lines; every line is counted once. -/
+theorem q25_line_counts :
+    29 * 13 + 13 = 390 ∧ 19 * 13 + 13 = 260 ∧ 390 + 260 = 650 := by
+  norm_num
+
+/-- Theorem 3.1: the size of `K₁` is `1 + 10·26 + 3·13 = 300`. -/
+theorem q25_size : 1 + 10 * 26 + 3 * 13 = 300 := by norm_num
+
+/-- §3.2: the normaliser orbit sizes `2496/26 = 96` and `2496/13 = 192`. -/
+theorem normaliser_orbits : 2496 / 26 = 96 ∧ 2496 / 13 = 192 := by norm_num
+
+/-- §2.6: `|B| = q − s − 1` at `q = 25`, `s = 5`, so `19` orbits of `n`-lines. -/
+theorem q25_B : (25 : ℤ) - 5 - 1 = 19 := by norm_num
+
+end TwoInt
+

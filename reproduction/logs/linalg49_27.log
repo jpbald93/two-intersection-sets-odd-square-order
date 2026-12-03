@@ -1,0 +1,10 @@
+[0s] ranks V, W, (V W): 23 23 31
+[0s] conditions on x0 alone: 8  on x1 alone: 8
+[0s] dim(V cap W) = 15  key coordinates: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+[60s] x0 candidates: 4506363
+[154s] x1 candidates: 7746600
+[171s] keys computed
+[178s] mod-7 compatible pairs: 216  exact solutions: 216
+[178s] normaliser orbits: 2 [(384, 108), (384, 108)]
+WALL_SECONDS=179.70 MAXRSS_KB=4913120
+EXIT_STATUS=0

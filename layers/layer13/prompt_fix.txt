@@ -1,0 +1,38 @@
+You wrote the Lean file below. It compiles except for the Finset/Set coercion plumbing in the Transport section (two lemmas: `meet_transport` and `lineCard_transport`). Here is the exact error, from `lake env lean` on Lean 4.33.1 / Mathlib `0df444a360`:
+
+scratch/BlindCompare.lean:420:71: error: unsolved goals
+F : Type v
+E : Type u
+inst✝⁴ : Field F
+inst✝³ : Field E
+inst✝² : Algebra F E
+inst✝¹ : Fintype E
+inst✝ : DecidableEq E
+K : Finset E
+L : LineIndex F E
+p : E
+⊢ p ∈ {p | p ∈ ↑L ∧ p ∈ K} ↔ p ∈ ↑L ∧ p ∈ K
+
+(the second error is the same shape with `p ∈ {p | p ∈ ↑L} ↔ p ∈ ↑L`.)
+
+The proof currently reads:
+
+theorem meet_transport (K : Finset E) (L : LineIndex F E) :
+    TwoInt.meetCount (planeMem F) K L = (L.val ∩ (K : Set E)).ncard := by
+  rw [TwoInt.meetCount, Set.ncard_eq_toFinset_card]
+  congr 1
+  ext p
+  simp [planeMem]
+
+Facts that may help: `Set.ncard_coe_finset (s : Finset α) : (s : Set α).ncard = s.card` exists and is `simp`/`norm_cast`; `Set.toFinset` needs a `Fintype` instance for the subtype, which the `attribute [local instance] Classical.propDecidable` at the top of the section supplies. A worked probe of exactly this shape passes:
+
+example (K : Finset E) (Lv : Set E) (p : E) :
+    p ∈ (Finset.univ.filter (fun x : E => x ∈ Lv ∧ x ∈ K)) ↔ (p ∈ Lv ∧ p ∈ K) := by
+  simp
+
+so the failure is specific to `planeMem F p L` (definitionally `p ∈ L.val`) and to the direction in which `simp` unfolds.
+
+TASK. Fix ONLY the two broken lemmas (and, if they still fail, `type_transport`, `type_transport_set`, `line_frequency_transport`, `real6_compl_component`, which depend on them). Keep every `def`, every comment and every DIFFERENCE verdict exactly as they are. Do not add `sorry`, `admit`, `native_decide` or `axiom`. If you cannot make the transport work, replace the broken proofs by a comment that says exactly what blocks it and delete only the declarations that depend on them, leaving the rest of the file intact.
+
+OUTPUT: the complete corrected Lean file in one ```lean fenced block, nothing else.
+

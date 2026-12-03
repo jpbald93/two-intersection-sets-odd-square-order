@@ -1,0 +1,36 @@
+=== host: gmktec
+=== date (UTC): 2026-12-03T00:11:38Z
+=== pin: bedd20f80371
+
+$ cd ~/twoint && ~/.elan/bin/lake build
+Build completed successfully (8710 jobs).
+
+$ lake env lean checks/Axioms.lean   (15 theorems)
+TwoInt.filter_meetCount_eq_inter depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.meetCount_le_lineCard depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.meetCount_singleton depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.isOfType_compl depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.singleton_zero_one depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.image_inter_perm depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.fibre_eq depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.corr_count depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.corr_count_kernel depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.card_B depends on axioms: [propext, Classical.choice, Quot.sound]
+TwoInt.delta_identity depends on axioms: [propext, Quot.sound]
+TwoInt.q25_line_counts depends on axioms: [propext]
+TwoInt.q25_size depends on axioms: [propext]
+TwoInt.normaliser_orbits depends on axioms: [propext]
+TwoInt.q25_B depends on axioms: [propext]
+
+$ grep -rn "sorry\|admit\|native_decide" TwoInt/ TwoInt.lean
+(none)
+
+$ wc -l TwoInt/*.lean
+   45 TwoInt/Counts.lean
+   86 TwoInt/Cyclic.lean
+  132 TwoInt/Defs.lean
+  263 total
+$ declarations
+TwoInt/Counts.lean:6
+TwoInt/Cyclic.lean:5
+TwoInt/Defs.lean:8

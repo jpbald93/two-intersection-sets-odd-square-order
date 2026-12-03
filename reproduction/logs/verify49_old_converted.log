@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/work/.genteam/agents/agent_r7dvtqfv8ctz/Papers/two_intersection/reproduction/support_run/affine/verify_gen.py", line 35, in <module>
+    Kc = {coord[dec(n)] for n in K}; assert len(Kc) == len(K)
+                ^^^^^^
+  File "/home/work/.genteam/agents/agent_r7dvtqfv8ctz/Papers/two_intersection/reproduction/support_run/affine/verify_gen.py", line 8, in dec
+    def dec(n): return tuple((n // p ** i) % p for i in range(deg))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/work/.genteam/agents/agent_r7dvtqfv8ctz/Papers/two_intersection/reproduction/support_run/affine/verify_gen.py", line 8, in <genexpr>
+    def dec(n): return tuple((n // p ** i) % p for i in range(deg))
+                              ~~^^~~~~~~~
+TypeError: unsupported operand type(s) for //: 'list' and 'int'
+Command exited with non-zero status 1
+WALL_SECONDS=0.47 MAXRSS_KB=31772
+EXIT_STATUS=1
