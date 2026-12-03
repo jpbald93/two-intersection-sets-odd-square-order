@@ -1,0 +1,13 @@
+name = "TwoInt"
+version = "0.1.0"
+defaultTargets = ["TwoInt"]
+
+[leanOptions]
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+path = "../paperN/.lake/packages/mathlib"
+
+[[lean_lib]]
+name = "TwoInt"
