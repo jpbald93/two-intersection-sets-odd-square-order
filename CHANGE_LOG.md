@@ -170,3 +170,14 @@ assistant worked under his direction.
 No mathematics, table, number, citation or Lean file changed. The PDF is rebuilt from the same
 source; the page count stays 20. The deliberate `check_paper_format.py` exception remains, now for the
 hand-check clause only; every other check is 0 failures / 0 warnings.
+
+## H. Hand-check clause restored (2026-12-03, on Josh's word)
+
+Josh confirmed he has checked the nine numbered statements against their informal counterparts by
+hand, so §7 now carries the standard's hand-check sentence ("The author reviewed the paper, checked
+each numbered statement against its informal counterpart by hand, and takes responsibility for all
+content"), and the standard's generic scope sentence is restored ahead of the counts: "Every
+formalised statement is checked by the Lean kernel; where a numbered result has no Lean formalisation,
+the paper says so in its verification section." The paper's own counts then follow. No other text
+changed; PDF rebuilt, 20 pp. §G's statement that the checker exception remains applied to v1.0.1: with
+the standard now carried in full, `check_paper_format.py` reports 0 failures, 0 warnings.

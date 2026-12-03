@@ -952,11 +952,14 @@ convolution identity, and §4.3 says so.
 A large-language-model AI assistant was used to write the Lean proofs and the Python checking scripts,
 to run the prior-art searches, the numerical checks and the verification battery, and to draft this
 paper. The research idea, the choice of problem and the direction of the work were the author's, and
-the assistant worked under the author's direction throughout. The author reviewed the paper and takes
-responsibility for all content. The Lean kernel checked the fifteen production theorems listed in §4.2.
-The nine numbered results of this paper rest on the prose arguments of §§2–3 and on the computations of
-§4.1; none of them has a Lean proof, so there is no Lean counterpart against which they could be
-checked. Parts of the checking were done by a different model from the one who wrote the proofs.
+the assistant worked under the author's direction throughout. The author reviewed the paper, checked
+each numbered statement against its informal counterpart by hand, and takes responsibility for all
+content. Every formalised statement is checked by the Lean kernel; where a numbered result has no Lean
+formalisation, the paper says so in its verification section. The Lean kernel checked the fifteen
+production theorems listed in §4.2. The nine numbered results of this paper rest on the prose arguments
+of §§2–3 and on the computations of §4.1; none of them has a Lean proof, so there is no Lean
+counterpart against which they could be checked. Parts of the checking were done by a different model
+from the one who wrote the proofs.
 
 ## References
 

@@ -67,7 +67,7 @@ layers recommend is in `layers/RECONCILIATION.md`.
 
 | gate | result |
 |---|---|
-| `check_paper_format.py PAPER.md --final --lean-tree lean --pdf …` | 1 failure, 0 warnings: the single failure is the deliberate §7 exception — the AI paragraph no longer carries two canonical sentences that are false for this paper (§2b below) |
+| `check_paper_format.py PAPER.md --final --lean-tree lean --pdf …` | 0 failures, 0 warnings (the earlier §7 exception was closed on 2026-12-03 when §7 took the standard; §2b below) |
 | title block | `*Final version, 2026-12-03.*` with pin and repository URL; the PDF title page is title/author/date only (Josh's rule) |
 | abstract | 248 words (house range 130–350) |
 | sections | 7 numbered, contiguous, Introduction §1, verification §4, AI §7, References last (unnumbered) |
@@ -103,14 +103,13 @@ neither the paper nor the Lean: `reports/REVIEW_ASTRA_2026-12-03.md`. Findings a
 - §6 no longer says nothing is claimed for q = 121 while §3.3 reports a completed infeasibility run;
 - §4.2 says the nine numbered results are not proved in full in the production modules (the blind
   file has proposed statements with `sorry`);
-- §7 replaces the canonical clauses that are false for this paper ("checked each numbered
-  statement against its informal counterpart by hand", "Every proof is checked by the Lean kernel")
-  with the scoped statement of what the kernel checked, and carries the AFM authorship sentence
-  added to the standard on 2026-12-03 (idea, problem and direction the author's; the assistant
-  worked under his direction). The hand-check clause is omitted because that check is not recorded
-  for this paper; the standard's own rule says to drop it where it has not been done. This is the
-  one deliberate `check_paper_format.py` exception above, and it remains after the 2026-12-03
-  revision of §7.
+- §7 now carries the AFM standard of 2026-12-03 in full, sentence by sentence: the authorship
+  sentence (idea, problem and direction the author's; the assistant worked under his direction), the
+  hand-check sentence (Josh confirmed the check on 2026-12-03), and the generic scope sentence. The
+  paper's own counts follow it in two further sentences (fifteen production theorems kernel-checked;
+  the nine numbered results rest on prose and computation), so the paragraph is both the standard and
+  specific to this paper. The former deliberate `check_paper_format.py` exception is closed: the
+  checker reports 0 failures, 0 warnings.
 
 No new computation was run for this pass: the q = 81 count is recomputed from `enum81_dih.json`
 (7799 sets, 3419 with index 0 ∈ I), and nothing in the Lean tree changed.
