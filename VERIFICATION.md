@@ -103,12 +103,14 @@ neither the paper nor the Lean: `reports/REVIEW_ASTRA_2026-12-03.md`. Findings a
 - §6 no longer says nothing is claimed for q = 121 while §3.3 reports a completed infeasibility run;
 - §4.2 says the nine numbered results are not proved in full in the production modules (the blind
   file has proposed statements with `sorry`);
-- §7 replaces the two canonical clauses that are false for this paper ("checked each numbered
+- §7 replaces the canonical clauses that are false for this paper ("checked each numbered
   statement against its informal counterpart by hand", "Every proof is checked by the Lean kernel")
-  with the scoped statement of what the kernel checked. This is the one deliberate
-  `check_paper_format.py` exception above, taken under the canonical statement's own rule ("where it
-  has not been done, drop the clause"); the question was put to Josh on 2026-12-03 and no answer
-  arrived in the wait window, so the scoped wording was used.
+  with the scoped statement of what the kernel checked, and carries the AFM authorship sentence
+  added to the standard on 2026-12-03 (idea, problem and direction the author's; the assistant
+  worked under his direction). The hand-check clause is omitted because that check is not recorded
+  for this paper; the standard's own rule says to drop it where it has not been done. This is the
+  one deliberate `check_paper_format.py` exception above, and it remains after the 2026-12-03
+  revision of §7.
 
 No new computation was run for this pass: the q = 81 count is recomputed from `enum81_dih.json`
 (7799 sets, 3419 with index 0 ∈ I), and nothing in the Lean tree changed.

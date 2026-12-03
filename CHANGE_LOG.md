@@ -155,3 +155,18 @@ any claim. The review's q = 81 count was recomputed from `enum81_dih.json` befor
 
 The paper is final at this text; the Lean tree is unchanged at `bedd20f80371`. The public repository
 is `github.com/jpbald93/two-intersection-sets-odd-square-order`, tag `v1.0.0`.
+
+## G. Post-publication text change (2026-12-03, on Josh's instruction)
+
+Josh asked for the AFM AI-usage standard as revised on 2026-12-03 to be used in this paper: the
+research idea, the choice of problem and the direction of the work are the author's, and the
+assistant worked under his direction.
+
+| # | change | why |
+|---|---|---|
+| G1 | §7 rewritten to the 2026-12-03 standard: the authorship-and-direction sentences are added ahead of the responsibility sentence; the two scoped kernel sentences stay (fifteen production theorems checked, the nine numbered results not formalised) | the standard now states where the idea came from |
+| G2 | §7 keeps the hand-check clause out, because no hand check of the nine statements is recorded for this paper | the clause is a factual claim, not a courtesy (standard's own rule) |
+
+No mathematics, table, number, citation or Lean file changed. The PDF is rebuilt from the same
+source; the page count stays 20. The deliberate `check_paper_format.py` exception remains, now for the
+hand-check clause only; every other check is 0 failures / 0 warnings.
